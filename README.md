@@ -1,9 +1,7 @@
 # ReservaLab
 
 Proyecto universitario del Grupo 5 - Arquitectura de Software.
-Versión 0.3.0: React + TypeScript, con una API Express sencilla y organizada en capas.
-
-La interfaz usa un tema carmesí y negro con degradados suaves.
+Versión 0.3.0: React + TypeScript, con una API Express sencilla y organizada en capas..
 
 ## Qué hace
 
@@ -167,4 +165,3 @@ Si aparece un error de conexión a MongoDB, comprueba que el servicio esté inic
 - [Guía GitHub](docs/github.md)
 - [Resultados reales y límites](VERIFICACION.md)
 
-La carpeta del ejemplo de clase y los PDFs originales no se modificaron. Los datos de la aplicación son ficticios. Para entregar el enlace en Moodle, indicar la rama y el commit publicados que debe evaluar el profesor.
