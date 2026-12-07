@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: ReservaLab API
+  version: 0.3.0
+  description: |
+    Monolito en capas del Grupo 5, Criterio 2 del RdA 1, Semana 5.
+    Solo docentes autorizados. Bloques completos de una hora en America/Guayaquil.
+    Las reservas válidas se confirman automáticamente, sin aprobación administrativa.
+    Las escrituras requieren Origin igual a APP_ORIGIN (Vite en desarrollo). En
+    development también se permite http://localhost:PORT para el frontend compilado.
+    Tras iniciar sesión requieren
+    cookie y X-CSRF-Token. El frontend fetch conserva ambos. No hay registro público.
+    Un anónimo puede recibir 403 por CSRF antes de la comprobación de sesión.
+servers:
+  - url: http://localhost:3000
+    description: API Express; Vite en localhost:5173 usa proxy /api hacia este servidor
+tags:
+  - name: Autenticación
+    description: CU-04
+  - name: Disponibilidad
+    description: CU-01
+  - name: Reservas
+    description: CU-02 y CU-03
+  - name: Sistema
+security:
+  - cookieAuth: []
+paths:
+  /api/health:
+    get:
+      operationId: health
+      tags: [Sistema]
+      summary: Comprobar que el proceso HTTP responde
+      description: No comprueba disponibilidad mensual ni conectividad actual de MongoDB.
+      security: []
+      responses:
+        '200':
+          description: Proceso atendiendo solicitudes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
+              example: {status: ok}
+  /api/auth/login:
+    post:
+      operationId: login
+      tags: [Autenticación]
+      summary: CU-04 - Iniciar sesión docente
+      description: |
+        Regenera la sesión al entrar. Una cuenta válida de estudiante o un docente
+        desautorizado recibe 403. Límite de 20 solicitudes por IP en 15 minutos.
+        La contraseña la configura el equipo con DEMO_PASSWORD al ejecutar seed.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LoginInput'}
+            example: {email: ana@reservalab.test, password: CONTRASENA_FICTICIA_DEL_SEED}
+      responses:
+        '200':
+          description: Sesión iniciada; conservar cookie y token CSRF
+          headers:
+            Set-Cookie:
+              description: reservalab.sid, HttpOnly, SameSite=Lax, 8 horas; Secure en producción HTTPS
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+              example:
+                teacher: {name: Ana Torres, email: ana@reservalab.test}
+                csrf: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '429':
+          description: Demasiados intentos; esperar la ventana de 15 minutos
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              example: {error: Demasiados intentos. Intenta más tarde.}
+        '500': {$ref: '#/components/responses/Internal'}
+  /api/auth/me:
+    get:
+      operationId: currentSession
+      tags: [Autenticación]
+      summary: CU-04 - Obtener docente y token de la sesión
+      responses:
+        '200':
+          description: Sesión vigente y docente autorizado
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /api/auth/logout:
+    post:
+      operationId: logout
+      tags: [Autenticación]
+      summary: CU-04 - Destruir sesión y retirar cookie
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '204': {description: Sesión cerrada; sin cuerpo de respuesta}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /api/rooms:
+    get:
+      operationId: availability
+      tags: [Disponibilidad]
+      summary: CU-01 - Consultar disponibilidad
+      description: |
+        Devuelve todas las aulas y laboratorios con available calculado para la fecha
+        y bloque. Un bloque pasado, no habilitado u ocupado tiene available=false.
+        Una fecha inexistente o parámetros inválidos producen 400.
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: Fecha local real en America/Guayaquil
+          schema: {$ref: '#/components/schemas/LocalDate'}
+          example: '2027-01-10'
+        - name: slot
+          in: query
+          required: true
+          description: Hora inicial local; 8 representa 08:00-09:00
+          schema: {type: integer, minimum: 0, maximum: 23}
+          example: 8
+      responses:
+        '200':
+          description: Disponibilidad; lista vacía si no se ejecutó seed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rooms]
+                properties:
+                  rooms:
+                    type: array
+                    items: {$ref: '#/components/schemas/AvailableRoom'}
+              example:
+                rooms:
+                  - _id: 507f1f77bcf86cd799439011
+                    name: Aula 101
+                    capacity: 35
+                    kind: Aula
+                    slots: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+                    available: true
+                    __v: 0
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /api/reservations:
+    get:
+      operationId: myReservations
+      tags: [Reservas]
+      summary: CU-03 - Listar únicamente mis reservas
+      description: Incluye activas y canceladas, ordenadas por inicio descendente.
+      responses:
+        '200':
+          description: Historial propio, posiblemente vacío
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reservations]
+                properties:
+                  reservations:
+                    type: array
+                    items: {$ref: '#/components/schemas/ListedReservation'}
+              example: {reservations: []}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/Internal'}
+    post:
+      operationId: reserve
+      tags: [Reservas]
+      summary: CU-02 - Confirmar automáticamente una reserva
+      description: |
+        El docente se obtiene de la sesión, nunca del cuerpo. El índice único parcial
+        room/date/slot para status=active garantiza que dos solicitudes concurrentes
+        no confirmen el mismo bloque. El inicio debe estar en el futuro.
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationInput'}
+            example: {room: 507f1f77bcf86cd799439011, date: '2027-01-10', slot: 8}
+      responses:
+        '201':
+          description: Reserva persistida y confirmada; status=active
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservationResponse'}
+              example:
+                reservation:
+                  _id: 507f1f77bcf86cd799439033
+                  teacher: 507f1f77bcf86cd799439022
+                  room: 507f1f77bcf86cd799439011
+                  date: '2027-01-10'
+                  slot: 8
+                  startsAt: '2027-01-10T13:00:00.000Z'
+                  status: active
+                  createdAt: '2026-11-30T20:00:00.000Z'
+                  updatedAt: '2026-11-30T20:00:00.000Z'
+                  __v: 0
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/Internal'}
+  /api/reservations/{id}:
+    delete:
+      operationId: cancel
+      tags: [Reservas]
+      summary: CU-03 - Cancelar una reserva propia
+      description: |
+        Conserva el historial con status=cancelled y libera el bloque.
+        CANCELLATION_NOTICE_HOURS determina la anticipación mínima; por defecto 0,
+        siempre antes del inicio. Cancelar una reserva ya cancelada produce 409.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificador de la reserva
+          schema: {$ref: '#/components/schemas/Id'}
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+      responses:
+        '200':
+          description: Reserva cancelada; incluye cancelledAt y status=cancelled
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReservationResponse'}
+        '400': {$ref: '#/components/responses/Invalid'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/Internal'}
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: reservalab.sid
+      description: Cookie firmada obtenida en POST /api/auth/login; no se pega una contraseña aquí.
+  parameters:
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      description: APP_ORIGIN; en development también localhost:PORT. Lo envía el navegador.
+      schema: {type: string, example: 'http://localhost:5173'}
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Token csrf de la sesión actual, retornado en login o auth/me.
+      schema: {type: string, minLength: 1}
+  schemas:
+    Id:
+      type: string
+      pattern: '^[a-fA-F0-9]{24}$'
+      example: 507f1f77bcf86cd799439011
+    LocalDate:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      example: '2027-01-10'
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+        password: {type: string, minLength: 1, maxLength: 128, writeOnly: true}
+    Teacher:
+      type: object
+      required: [name, email]
+      properties:
+        name: {type: string}
+        email: {type: string, format: email}
+    Session:
+      type: object
+      required: [teacher, csrf]
+      properties:
+        teacher: {$ref: '#/components/schemas/Teacher'}
+        csrf: {type: string, pattern: '^[a-f0-9]{64}$'}
+    Room:
+      type: object
+      required: [_id, name, capacity, kind, slots]
+      properties:
+        _id: {$ref: '#/components/schemas/Id'}
+        name: {type: string}
+        capacity: {type: integer}
+        kind: {type: string, enum: [Aula, Laboratorio]}
+        slots:
+          type: array
+          items: {type: integer, minimum: 0, maximum: 23}
+        __v: {type: integer}
+    AvailableRoom:
+      allOf:
+        - $ref: '#/components/schemas/Room'
+        - type: object
+          required: [available]
+          properties:
+            available: {type: boolean}
+    ReservationInput:
+      type: object
+      required: [room, date, slot]
+      properties:
+        room: {$ref: '#/components/schemas/Id'}
+        date: {$ref: '#/components/schemas/LocalDate'}
+        slot: {type: integer, minimum: 0, maximum: 23, description: Debe estar habilitado en el espacio y en el futuro}
+    ReservationFields:
+      type: object
+      required: [_id, teacher, date, slot, startsAt, status, createdAt, updatedAt]
+      properties:
+        _id: {$ref: '#/components/schemas/Id'}
+        teacher: {$ref: '#/components/schemas/Id'}
+        date: {$ref: '#/components/schemas/LocalDate'}
+        slot: {type: integer, minimum: 0, maximum: 23}
+        startsAt: {type: string, format: date-time, description: Instante UTC del inicio local}
+        status: {type: string, enum: [active, cancelled]}
+        cancelledAt: {type: string, format: date-time, description: Presente tras cancelar}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+        __v: {type: integer}
+    Reservation:
+      allOf:
+        - $ref: '#/components/schemas/ReservationFields'
+        - type: object
+          required: [room]
+          properties:
+            room: {$ref: '#/components/schemas/Id'}
+    ListedReservation:
+      allOf:
+        - $ref: '#/components/schemas/ReservationFields'
+        - type: object
+          required: [room]
+          properties:
+            room:
+              type: object
+              nullable: true
+              description: Espacio resumido; null si fue eliminado de la base externamente
+              required: [_id, name, kind]
+              properties:
+                _id: {$ref: '#/components/schemas/Id'}
+                name: {type: string}
+                kind: {type: string, enum: [Aula, Laboratorio]}
+    ReservationResponse:
+      type: object
+      required: [reservation]
+      properties:
+        reservation: {$ref: '#/components/schemas/Reservation'}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string}
+        details:
+          type: array
+          description: Mensajes de validación cuando corresponda
+          items: {type: string}
+  responses:
+    Invalid:
+      description: Parámetros, JSON, identificadores, fecha o bloque inválidos; incluye reservas pasadas
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Identificador inválido}
+    Unauthenticated:
+      description: Sesión ausente/inválida o correo/contraseña incorrectos
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Inicia sesión para continuar}
+    Forbidden:
+      description: Sin autorización docente, reserva ajena, origen no permitido o token CSRF inválido
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Solo docentes autorizados}
+    NotFound:
+      description: Aula o reserva inexistente
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Reserva no encontrada}
+    Conflict:
+      description: Bloque ocupado, reserva ya cancelada o plazo de cancelación vencido
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          examples:
+            ocupado:
+              value: {error: Este espacio ya está ocupado. Elige otro horario.}
+            plazo:
+              value: {error: Ya pasó el límite de cancelación de esta reserva}
+    TooLarge:
+      description: El JSON recibido supera el límite de 10 KB
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: El cuerpo de la solicitud supera 10 KB}
+    Internal:
+      description: Error interno o fallo de persistencia; no expone detalles de infraestructura
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {error: Error interno. Inténtalo de nuevo.}

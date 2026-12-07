@@ -1,0 +1,13 @@
+node_modules/
+dist/
+frontend/dist/
+.env
+coverage/
+*.log
+.cache/
+.mongo-data/
+.DS_Store
+
+# Material de preparación local
+docs/exposicion-10-minutos.md
+docs/entrega.md
