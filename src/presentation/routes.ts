@@ -9,8 +9,7 @@ export function createRouter() {
   const router = Router();
   const allowedOrigins = [new URL(config.APP_ORIGIN).origin];
   if (config.NODE_ENV === 'development') allowedOrigins.push(`http://localhost:${config.PORT}`);
-  // El navegador y API usan el mismo origen. Las escrituras requieren Origin y,
-  // tras el login, un token CSRF ligado a la sesión.
+  // Al iniciar sesión todavía no hay token CSRF. El origen se revisa desde el primer POST.
   router.use((req, _res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       if (!allowedOrigins.includes(req.get('origin') ?? ''))

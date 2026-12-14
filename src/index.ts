@@ -5,7 +5,7 @@ import { createApp } from './app.js';
 
 try {
   await mongoose.connect(config.MONGODB_URI);
-  await initializeIndexes(); // No aceptar reservas sin la garantía de unicidad.
+  await initializeIndexes(); // El índice que evita reservas duplicadas debe estar listo antes de recibir solicitudes.
   const server = createApp().listen(config.PORT, () => {
     console.log(`API ReservaLab: http://localhost:${config.PORT}`);
     console.log('En desarrollo, abre otra terminal y ejecuta npm run dev (React).');

@@ -5,7 +5,6 @@ import { startOfSlot } from '../domain/time.js';
 import { roomRepository } from '../persistence/rooms.js';
 import { reservationRepository as repo } from '../persistence/reservations.js';
 
-/** CU-01: coordina horarios y ocupación sin consultar modelos desde HTTP. */
 export async function availability(input: unknown) {
   const { date, slot } = validateAvailability(input);
   const start = startOfSlot(date, slot);
@@ -16,7 +15,7 @@ export async function availability(input: unknown) {
     available: room.slots.includes(slot) && !ids.has(String(room._id)) && start.toMillis() > Date.now()
   }));
 }
-/** CU-02: MongoDB garantiza la unicidad; la aplicación traduce el conflicto. */
+
 export async function reserve(teacher: string, input: unknown) {
   const { room, date, slot } = validateReservation(input);
   const startsAt = startOfSlot(date, slot);
@@ -31,8 +30,9 @@ export async function reserve(teacher: string, input: unknown) {
     throw error;
   }
 }
-/** CU-03: listado propio y cancelación limitada por propiedad y anticipación. */
+
 export async function myReservations(teacher: string) { return repo.mine(teacher); }
+
 export async function cancel(teacher: string, id: string) {
   validateId(id);
   const reservation = await repo.get(id);
@@ -42,6 +42,7 @@ export async function cancel(teacher: string, id: string) {
   if (reservation.status !== 'active') throw new ApplicationError('conflict', 'La reserva ya está cancelada');
   if (reservation.startsAt.getTime() - Date.now() <= config.CANCELLATION_NOTICE_HOURS * 3600000)
     throw new ApplicationError('conflict', 'Ya pasó el límite de cancelación de esta reserva');
+  // Otra solicitud pudo cancelar la reserva después de la consulta.
   const result = await repo.cancel(id, teacher);
   if (!result) throw new ApplicationError('conflict', 'La reserva ya está cancelada');
   return result;

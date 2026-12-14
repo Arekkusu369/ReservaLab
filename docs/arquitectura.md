@@ -1,47 +1,56 @@
-# Arquitectura sencilla
+# Cómo funciona ReservaLab
 
-ReservaLab es un monolito. Express atiende la API y, cuando se compila, sirve también React. Vite es una herramienta de desarrollo; no es un microservicio del negocio.
+## ¿Qué pasa cuando alguien pulsa «Reservar»?
 
-## Relación con los ejemplos de clase
+Supongamos que Ana consulta el Aula 101 para mañana a las 8. La página le dice que está disponible y ella se queda viendo si le conviene más ese horario o el de las 9. Mientras tanto, Luis reserva el aula de 8 a 9.
 
-El frontend sigue el ejemplo cliente_api_react: App, Header, Navegacion, componentes de listado/formulario, useState, useEffect y fetch. Se escribe en TypeScript/TSX. No se trasladan funciones de clientes/productos ni la carga de imágenes porque no pertenecen a ReservaLab.
+Ahora Ana vuelve a la página y pulsa **Reservar**. ¿Por qué le sale que el aula está ocupada si hace un momento le aparecía libre? Porque la consulta le mostró cómo estaba el aula en ese momento. Hasta que la reserva se guarda, cualquiera de los dos puede quedarse con ese horario.
 
-El proyecto base de Arquitectura aporta src/index.ts, configuración TypeScript, Vitest, README y docs/contexto.md, bitacora.md y github.md. La rúbrica de Semana 5 requiere separar los controladores de las reglas y del acceso a MongoDB, por eso no se copia el acceso directo a modelos que aparece en algunos controladores del ejemplo Web.
+## De la pantalla a la base de datos
 
-## Capas
+1. En [Aulas.tsx](../frontend/src/components/Aulas.tsx), Ana elige el día y la hora. [api.ts](../frontend/src/api.ts) consulta `GET /api/rooms` y, al reservar, envía `room`, `date` y `slot` a `POST /api/reservations`.
+2. [routes.ts](../src/presentation/routes.ts) comprueba el origen, el token CSRF y la sesión. [createReservation](../src/presentation/controllers.ts) toma el identificador de Ana de esa sesión.
+3. [reserve](../src/application/reservations.ts) revisa los datos, calcula el inicio del bloque y comprueba que el aula exista y atienda a esa hora. Para eso usa [validation.ts](../src/domain/validation.ts), [time.ts](../src/domain/time.ts) y el [repositorio de aulas](../src/persistence/rooms.ts).
+4. El [repositorio de reservas](../src/persistence/reservations.ts) intenta guardar la reserva. En [models.ts](../src/persistence/models.ts) hay un índice único por aula, fecha y hora. El índice solo cuenta las reservas activas.
+5. Si Luis ya reservó, MongoDB rechaza el duplicado. El repositorio convierte el error `11000` en `OccupiedSlotError` y la API responde `409`. React vuelve a consultar los horarios. Si el aula sigue libre y se guarda la reserva, la respuesta es `201`.
 
-| Carpeta | Qué contiene | A quién llama |
+¿Y si los dos pulsan el botón al mismo tiempo? Ahí entra el mismo índice. Aunque ambas consultas hayan devuelto «Disponible», solo se puede guardar una reserva activa para ese bloque. Eso es lo que comprobamos en la prueba de concurrencia de [QA-02](../tests/integration.test.ts).
+
+## Cómo se reparte el trabajo
+
+ReservaLab es un monolito en capas. En desarrollo usamos Vite para React y Express para la API. Una vez compilado el proyecto, Express sirve ambas partes.
+
+| Carpeta | Qué resuelve | Ejemplo |
 | --- | --- | --- |
-| frontend/src | React, formularios, listas y fetch | API HTTP |
-| src/presentation | Rutas, controladores, sesión, protección HTTP y errores JSON | Aplicación |
-| src/application | Funciones para autenticar, consultar, reservar, listar y cancelar | Repositorios |
-| src/persistence | Modelos Mongoose, índices y consultas | MongoDB |
-| src/domain | Funciones de validación, fechas y categorías de error | No accede a HTTP ni a la base |
+| `frontend/src` | Lo que ve y hace el docente | Muestra qué aulas están libres. |
+| `src/presentation` | Las solicitudes y respuestas HTTP | Devuelve un conflicto con el código `409`. |
+| `src/application` | Las reglas de cada caso de uso | Comprueba si todavía se puede cancelar. |
+| `src/domain` | Las validaciones, fechas y errores compartidos | Convierte las 08:00 de Guayaquil a las 13:00 UTC. |
+| `src/persistence` | El acceso a MongoDB mediante Mongoose | Guarda una reserva o consulta el historial. |
 
-La dirección principal es presentación -> aplicación -> persistencia. Dominio contiene funciones compartidas. config.ts es configuración; app.ts e index.ts conectan las piezas. seed.ts es un script para preparar datos, no una ruta pública.
+En [index.ts](../src/index.ts) se abre la conexión y se preparan los índices antes de aceptar solicitudes. [app.ts](../src/app.ts) configura Express y las sesiones. [config.ts](../src/config.ts) lee las variables de entorno. [seed.ts](../src/seed.ts) carga los datos de prueba.
 
-## Recorrido para leer el código
+## ¿Qué pasa con la reserva de Luis si la cancela?
 
-1. Abre frontend/src/components/Aulas.tsx: consultar envía fecha/hora con fetch; reservar envía aula, fecha y hora.
-2. src/presentation/routes.ts asigna GET rooms y POST reservations a los controladores.
-3. Los controladores llaman a availability o reserve en src/application/reservations.ts.
-4. La aplicación valida datos y reglas; consulta roomRepository y reservationRepository.
-5. Mongoose lee o guarda los datos. El índice único parcial rechaza duplicados.
-6. La aplicación informa el resultado y presentación responde JSON con 200, 201 o el error correspondiente.
+En **Mis reservas**, Luis ve sus propias reservas, empezando por las de inicio más reciente. Para cancelar, la aplicación revisa quién hizo la reserva, si sigue activa y cuánto falta para que empiece. Con `CANCELLATION_NOTICE_HOURS=0` puede cancelarla hasta antes de las 8.
 
-CU-03 sigue ese mismo recorrido para el historial propio y la cancelación. CU-04 comprueba el hash y la autorización; el controlador crea o destruye la sesión HTTP. Cada solicitud protegida vuelve a verificar que el docente siga autorizado.
+Al cancelar, el estado pasa de `active` a `cancelled`. Luis sigue viendo la reserva en su historial y Ana ya puede reservar ese mismo bloque. Si Ana intenta cancelar la reserva de Luis, la API responde `403`.
 
-## Datos y reglas importantes
+## Qué guardamos en MongoDB
 
-- docentes: email único, hash de contraseña, rol y autorización.
-- aulas: nombre, tipo, capacidad y bloques habilitados.
-- reservas: docente, aula, fecha local, hora, inicio UTC, estado y marcas temporales.
-- sessions: almacenamiento técnico de sesiones, gestionado por connect-mongo.
+| Colección | Datos |
+| --- | --- |
+| `docentes` | Correo único, nombre, hash de la contraseña, rol y autorización. |
+| `aulas` | Nombre, tipo, capacidad y horas de atención. |
+| `reservas` | Docente, aula, fecha y hora locales, inicio UTC, estado y fechas de creación, actualización y cancelación. |
+| `sessions` | Sesiones que administra `connect-mongo`. |
 
-El índice de reservas es único para room/date/slot solo cuando status=active. No basta con consultar primero si el aula estaba libre: MongoDB evita que dos solicitudes simultáneas confirmen el mismo bloque. Cancelar cambia el estado a cancelled, conserva el historial y libera el bloque.
+Al iniciar sesión, [auth.ts](../src/application/auth.ts) compara la contraseña con el hash y comprueba el permiso del docente. El navegador recibe una cookie `HttpOnly` con `SameSite=Lax`. Para las operaciones de escritura posteriores al ingreso también envía `X-CSRF-Token`. En cada solicitud protegida se vuelve a revisar el permiso, ya que la cuenta podría haberse deshabilitado con la sesión abierta.
 
-## Seguridad conservada
+## Qué tomamos de los ejemplos de clase
 
-Se usan contraseñas hasheadas y cookie HttpOnly/SameSite. Un pequeño token de sesión protege escrituras mediante X-CSRF-Token. El docente se obtiene de la sesión, no de un identificador enviado por el cliente. Se comprueba propietario y plazo al cancelar. Son controles de los casos de uso, aunque la interfaz sea sencilla.
+De `cliente_api_react` tomamos la forma de organizar los componentes y usar `useState`, `useEffect` y `fetch`. Del proyecto base de Arquitectura usamos la estructura de TypeScript, Vitest y la separación por capas.
 
-No hay Redux, inyección de dependencias, puertos hexagonales, eventos, colas, microservicios o panel administrativo.
+La plantilla de la Semana 6 usaba PostgreSQL y listaba todas las reservas. En ReservaLab mantuvimos MongoDB y adaptamos la consulta para que cada docente vea su historial. La elección de MongoDB sigue pendiente de aprobación para la materia.
+
+También incorporamos el [grafo de dependencias](dependency-graph.png), las [reglas de modularidad](guia-grafo-dependencias.md) y el [registro de deuda técnica](registro-deuda-tecnica.md). La API publica el [contrato](openapi.yaml) en `/openapi.yaml` y responde en `/health` y `/api/health`.

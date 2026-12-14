@@ -1,32 +1,26 @@
-# Evidencias del Criterio 2 del RdA 1
+# ReservaLab · Criterio 2 del RdA 1
 
-Esta matriz relaciona la entrega con la rúbrica. No predice una calificación.
+## Dónde revisar cada criterio
 
-| Criterio | Máximo | Evidencias |
+| Criterio | Puntaje máximo | Archivos y pruebas |
 | --- | ---: | --- |
-| Flujos principales | 15 | React en frontend/src/components; API en src/presentation; funciones en src/application; pruebas de éxito/error en tests/integration.test.ts |
-| Capas y dependencias | 12 | src/presentation, application, domain y persistence; recorrido explicado en docs/arquitectura.md |
-| OpenAPI | 8 | docs/openapi.yaml con ocho operaciones, esquemas, entradas, errores, ejemplos, cookie y CSRF; validación con npm run validate:api |
-| Pruebas | 10 | Dos unitarias de dominio sin base; Vitest con MongoDB temporal real, éxito y errores de CU-01 a CU-04; typecheck de backend y frontend |
-| Bitácora y drivers | 5 | docs/bitacora.md, contexto y resultados reales; identificar el commit publicado que se entregue en Moodle |
+| Flujos principales | 15 | [Interfaz](../frontend/src/components), [rutas](../src/presentation/routes.ts), [casos de uso](../src/application) y [pruebas de integración](../tests/integration.test.ts). |
+| Capas y dependencias | 12 | [Recorrido de una reserva](arquitectura.md), [grafo](dependency-graph.png) y `npm run architecture:check`. |
+| OpenAPI | 8 | [Contrato](openapi.yaml) y `npm run validate:api`. A las ocho operaciones iniciales se sumaron `/health` y `/openapi.yaml` en la Semana 6. |
+| Pruebas | 10 | [Dominio](../tests/domain.test.ts), [aplicación y repositorio](../tests/reservations.test.ts), [integración](../tests/integration.test.ts) y [contrato](../tests/openapi.test.ts). |
+| Bitácora y drivers | 5 | [Cambios por fecha](bitacora.md), [atributos de calidad](contexto.md) y [resultados](../VERIFICACION.md). Falta adjuntar el commit publicado. |
 
-## Trazabilidad de flujos
+## Qué debería pasar en cada caso
 
-| Flujo | Entrada y resultado | Casos no exitosos |
+| Caso | Resultado esperado | Otras respuestas |
 | --- | --- | --- |
-| CU-01 disponibilidad | Fecha/hora -> aulas con available | Fecha inexistente o parámetros inválidos 400; pasado/no habilitado no disponible |
-| CU-02 reserva | Sesión docente + aula/fecha/hora -> 201 persistido | Inválido/pasado 400, aula inexistente 404, ocupado 409 |
-| CU-03 historial/cancelación | Solo reservas propias -> cancelación 200 y liberación | Ajena 403, id inválido 400, inexistente 404, plazo/repetida 409 |
-| CU-04 login | Credenciales de docente autorizado -> sesión y token; logout 204 | Inválido 400, credenciales/sesión 401, rol/autorización/origen/CSRF 403, límite 429 |
+| CU-01 · Consultar | La lista indica qué espacios están disponibles. Un horario pasado o fuera de atención aparece como no disponible. | Una fecha inexistente o una hora inválida devuelve 400. |
+| CU-02 · Reservar | La API guarda la reserva y responde 201. | Datos inválidos, campos adicionales o bloque pasado (400), aula inexistente (404) y bloque ocupado (409). |
+| CU-03 · Ver y cancelar | Cada docente ve su historial. Al cancelar recibe 200 y se libera el bloque. | Identificador inválido (400), reserva ajena (403), inexistente (404), cancelada o fuera de plazo (409). |
+| CU-04 · Iniciar y cerrar sesión | Al entrar se crea la sesión y se recibe el token CSRF. Al salir se recibe 204. | Datos inválidos (400), credenciales incorrectas o sesión ausente (401), permisos, origen o token inválidos (403) y límite de intentos (429). |
 
-QA-02 se comprueba con 100 pares concurrentes y un índice real. QA-03 incluye 30 solicitudes anónimas sin modificar la base y pruebas de roles/propiedad. QA-01, QA-04 y QA-05 conservan sus metas teóricas; no se presentan como medidas.
+Hay un detalle con las solicitudes sin sesión. Si alguien intenta reservar sin el token CSRF, la API puede responder 403 antes de llegar a la comprobación de la sesión. Por eso la prueba de QA-03 también revisa cuántas reservas se guardaron después de los 30 intentos. El resultado esperado es cero.
 
-## Alcance acordado el 7 de diciembre
+Para QA-02, en cambio, sí esperamos una reserva por cada par de solicitudes. La prueba repite el caso 100 veces y comprueba el índice de MongoDB. Las metas de QA-01, QA-04 y QA-05 siguen pendientes de medición.
 
-CU-04 significa login en esta versión, como confirmó el usuario tras comparar las dos partes teóricas. Registrar usuarios de un aula y gestionar espacios quedan para un siguiente avance. La discrepancia de códigos sigue documentada en contexto.md y debe unificarse en la teoría antes de la entrega académica.
-
-## Qué se simplificó
-
-Se sustituyó la interfaz de DOM/JavaScript por componentes React/TypeScript parecidos a los del curso. Se quitaron Zod, helpers de esquemas JSON y la prueba que analizaba el AST de los imports. Las validaciones usan funciones e if; las pruebas llaman directamente a la API y revisan los resultados. La separación de capas se revisa leyendo las llamadas y no mediante una herramienta adicional.
-
-No se eliminó el hash de contraseñas, la sesión, la validación de permisos ni el índice único para simplificar la apariencia del código. No se incluyen funcionalidades de clientes/productos del ejemplo ni infraestructura avanzada.
+El [contexto](contexto.md) explica el cambio de CU-04 entre los dos avances. La [bitácora](bitacora.md) recoge el paso a React y las [reglas de modularidad](../.dependency-cruiser.cjs) de la Semana 6.

@@ -1,60 +1,58 @@
-# Contexto de ReservaLab
+# ReservaLab · Contexto del proyecto
 
-Grupo 5, Arquitectura de Software, PUCE Sede Manabí. Versión de código 0.3.0.
+Arquitectura de Software · Grupo 5 · PUCE Sede Manabí · Versión 0.3.0
 
-Integrantes, según los avances entregados:
+## Integrantes
 
-- Teddy Alexander Briones Tapia.
-- Jorge Andrés Mora De La Cruz.
-- Jorge Alexander Santana Sornoza.
+- Teddy Alexander Briones Tapia
+- Jorge Andrés Mora De La Cruz
+- Jorge Alexander Santana Sornoza
 
-Estos nombres identifican la autoría académica; las cuentas del sistema usan personas ficticias.
+## El problema
 
-## Problema y objetivo
+Un docente puede consultar si un laboratorio está libre antes de salir de su clase y reservarlo unos minutos después. En ese rato, otro docente ya pudo haberlo reservado. Si el sistema se queda con lo que mostraba la primera consulta, los dos podrían terminar con el mismo laboratorio a la misma hora.
 
-Los cruces de horarios pueden provocar que dos docentes intenten usar la misma aula o laboratorio. ReservaLab consulta disponibilidad y confirma reservas válidas automáticamente, sin una aprobación manual que retrase el proceso.
+La idea de ReservaLab es que el docente sepa en ese momento si se quedó con el espacio. Si la reserva se confirma, queda registrada a su nombre. Si el horario ya está ocupado, puede consultar otro. Coordinación y soporte también tienen interés en el proyecto, aunque por ahora solo tenemos la interfaz para docentes.
 
-Usuarios principales: docentes autorizados. Coordinación y soporte son interesados del proyecto; no se construye un panel para esos roles en este incremento.
+## Por qué CU-04 aparece con dos nombres
 
-## Correspondencia entre los avances
+En la Parte 1 usamos CU-04 para registrar a las personas que iban a usar un aula. En la Parte 2 ese mismo código pasó a identificar el inicio de sesión. El 7 de diciembre tomamos la Parte 2 como referencia para esta versión. Queda pendiente unificar los códigos en los dos documentos y revisarlos con el profesor.
 
-| Tema | Parte 1 | Parte 2 | Decisión para esta versión |
+| Caso | Parte 1 | Parte 2 | En ReservaLab |
 | --- | --- | --- | --- |
-| CU-01 | Consultar disponibilidad | Consultar disponibilidad | Implementado |
-| CU-02 | Reservar espacio | Reservar espacio | Implementado, confirmación automática |
-| CU-03 | Cancelar reserva | Cancelar reserva | Implementado con plazo configurable |
-| CU-04 | Registrar usuarios de un aula | Iniciar sesión, código provisional | El usuario confirmó el 2026-12-07 mantener login como CU-04 para esta versión |
-| CU-05 | Gestionar espacios/horarios, pendiente | No priorizado | Fuera de esta versión; datos de ejemplo mediante seed |
-| Registro de personas que usarán un aula | Propuesta por validar | No incluido en flujos actuales | Se deja para otro avance; no se presenta como implementado |
-| Rendimiento | Meta preliminar de 1 s sin carga definida | p95 ≤ 2 s con 60 usuarios y 10.000 reservas | Se conserva el escenario detallado de Parte 2 como meta futura, no como medición |
+| CU-01 | Consultar disponibilidad | Consultar disponibilidad | Consulta por fecha y hora. |
+| CU-02 | Reservar espacio | Reservar espacio | Confirmación automática por una hora. |
+| CU-03 | Cancelar reserva | Cancelar reserva | Historial y cancelación de reservas propias dentro del plazo. |
+| CU-04 | Registrar usuarios de un aula | Iniciar sesión (código provisional) | Inicio y cierre de sesión. El registro de asistentes queda pendiente. |
+| CU-05 | Gestionar espacios y horarios | Sin prioridad en este avance | Por ahora cargamos los espacios con `npm run seed`. |
 
-No se modificaron los PDFs ni se afirma que el profesor haya aprobado la renumeración. Antes de la entrega académica conviene unificar esos códigos en los documentos del equipo.
+En rendimiento también hubo un cambio. La Parte 1 proponía una respuesta en un segundo, pero quedaba la duda de cuántas personas estarían usando el sistema. Por eso tomamos el escenario de la Parte 2, que sí define la carga.
 
-## Drivers y estado
+## Atributos de calidad
 
-| Driver | Medida propuesta en Parte 2 | Evidencia o pendiente |
+| ID | Qué queremos comprobar | Cómo vamos |
 | --- | --- | --- |
-| QA-02 consistencia | 0 duplicados en 100 intentos concurrentes controlados | Índice único parcial de MongoDB; prueba que ejecuta 100 pares de solicitudes |
-| QA-03 seguridad | 30 solicitudes sin permiso rechazadas y 0 reservas creadas | Prueba de 30 solicitudes anónimas; además se prueban estudiante, docente desautorizado y propietario ajeno |
-| QA-01 rendimiento | p95 ≤ 2 s, error <1 %, 60 usuarios y 10.000 reservas, 10 min | Pendiente: no se implementan pruebas de carga en esta entrega |
-| QA-04 disponibilidad | ≥99,5 % mensual con monitoreo cada minuto | Pendiente: no se configura monitoreo |
-| QA-05 usabilidad | 8 de 10 docentes reservan en ≤3 min sin ayuda | Pendiente de una evaluación con participantes |
+| QA-02 · Consistencia | Cero duplicados en 100 intentos simultáneos por pares. | En cada par quedó una reserva activa para ese bloque. |
+| QA-03 · Seguridad | Rechazar 30 intentos sin permiso y dejar cero reservas nuevas. | Se rechazaron los 30. También se probaron cuentas deshabilitadas, estudiantes y cancelaciones ajenas. |
+| QA-01 · Rendimiento | p95 de hasta 2 s y menos del 1 % de errores con 60 usuarios y 10.000 reservas durante 10 minutos. | Falta la prueba de carga. |
+| QA-04 · Disponibilidad | Al menos 99,5 % al mes, con una revisión por minuto. | Falta configurar el monitoreo y medir un mes. |
+| QA-05 · Usabilidad | Que 8 de 10 docentes reserven en tres minutos o menos sin ayuda. | Falta hacer la prueba con docentes. |
 
-Los resultados efectivamente ejecutados se consignan en VERIFICACION.md. Las pruebas locales de QA-02/QA-03 no demuestran rendimiento de producción ni una auditoría de seguridad completa.
+Los [resultados de las pruebas](../VERIFICACION.md) corresponden al entorno local.
 
-## Restricciones y reglas
+## Restricciones del proyecto
 
-- R-01: evidencias en GitHub; la publicación real y su SHA se deben comprobar antes de Moodle.
-- R-02: Node.js, TypeScript, Express y MongoDB/Mongoose propuesto, pendiente de autorización docente. Se añade React/TSX tomando el ejemplo de Desarrollo Web; no cambia las reglas de reserva.
-- R-03: solo docentes autorizados pueden reservar. No hay alta pública.
-- R-04: reserva automática y sin duplicados en un mismo bloque. El índice de la base garantiza la exclusión.
-- R-05: cancelación solo propia, antes del inicio y con anticipación mínima configurable; el valor institucional queda por validar.
-- R-06: datos ficticios; sin integración real con sistemas universitarios.
+| ID | Regla |
+| --- | --- |
+| R-01 | Publicar la evidencia en GitHub y comprobar la rama y el commit antes de entregar en Moodle. |
+| R-02 | Usamos Node.js, TypeScript, Express y React. La propuesta de MongoDB con Mongoose sigue pendiente de aprobación. |
+| R-03 | Solo pueden reservar los docentes autorizados. Las cuentas se crean fuera de la página. |
+| R-04 | Cada aula admite una sola reserva activa por fecha y hora. |
+| R-05 | Cada docente puede cancelar sus propias reservas antes de que empiecen. El plazo mínimo es configurable y falta definir el valor institucional. |
+| R-06 | Las cuentas y los datos de prueba son ficticios. La aplicación funciona por separado de los sistemas de la universidad. |
 
-Bloques completos de una hora, zona America/Guayaquil y horarios iniciales de 08:00 a 18:00. Días festivos, periodos académicos y administración de horarios no se modelan aún.
+Los horarios de prueba van de 08:00 a 18:00, con bloques de una hora en `America/Guayaquil`. El último empieza a las 17:00. Quedan pendientes los feriados, los periodos académicos y la administración de horarios.
 
-## Fuentes y preguntas abiertas
+## Fuentes y decisiones pendientes
 
-La Parte 1 distingue F-01 guía del proyecto, F-02 comentarios del profesor, F-03 propuestas del equipo y F-04 normas institucionales aún no consultadas. Se conserva esa distinción: los supuestos no se convierten en políticas reales por aparecer en el código.
-
-Falta confirmar MongoDB, el plazo de cancelación, el calendario y la futura provisión de cuentas. No se realizaron entrevistas ni se inventa participación de integrantes en las actividades de implementación.
+La Parte 1 distingue la guía del proyecto (F-01), los comentarios del profesor (F-02), las propuestas del equipo (F-03) y las normas institucionales (F-04). Todavía falta consultar estas últimas y definir cómo se van a crear las cuentas, qué calendario se aplicará y con cuánta anticipación se podrá cancelar. Hasta este avance no se han hecho entrevistas.

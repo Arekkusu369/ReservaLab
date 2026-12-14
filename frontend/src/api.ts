@@ -1,6 +1,6 @@
 import type { Aula, Reserva, Sesion } from './types';
 
-let csrf = ''; // Se conserva solo en memoria; la sesión usa una cookie HttpOnly.
+let csrf = ''; // Al recargar la página, /auth/me devuelve el token de la sesión.
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -12,11 +12,11 @@ async function solicitar<T>(ruta: string, opciones: RequestInit = {}): Promise<T
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }
     });
-  } catch { throw new Error('No se pudo conectar. Comprueba que npm run api esté ejecutándose.'); }
+  } catch { throw new Error('No pudimos conectar con ReservaLab. Revisa tu conexión y vuelve a intentarlo.'); }
   if (respuesta.status === 204) return undefined as T;
   let datos;
   try { datos = await respuesta.json(); }
-  catch { throw new Error('La API no respondió correctamente. Comprueba la terminal de npm run api.'); }
+  catch { throw new Error('No pudimos leer la respuesta del servidor. Vuelve a intentarlo en un momento.'); }
   if (!respuesta.ok) throw new ApiError(respuesta.status, datos.error ?? 'No se pudo completar la solicitud');
   return datos as T;
 }

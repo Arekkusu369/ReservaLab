@@ -1,0 +1,9 @@
+# Deuda técnica de ReservaLab
+
+Al revisar el [grafo](dependency-graph.png) y seguir una reserva en el código, encontramos tres puntos que podrían complicar cambios futuros. Las mejoras siguen pendientes.
+
+| ID | Qué encontramos | Dónde | Qué podría pasar | Cambio propuesto | Cómo comprobarlo |
+| --- | --- | --- | --- | --- | --- |
+| DT-01 | La aplicación importa directamente los repositorios que usan Mongoose. | [Aplicación](../src/application/reservations.ts) y [repositorio](../src/persistence/reservations.ts) | Si cambiamos de base, también tendríamos que revisar las pruebas que simulan los métodos del repositorio actual. | Si necesitamos otro motor, definir una interfaz con las operaciones que usa la aplicación. | Revisar qué métodos hay que simular en [reservations.test.ts](../tests/reservations.test.ts). |
+| DT-02 | El historial devuelve el resultado de `populate` y `lean` tal como llega de la base. | [Repositorio](../src/persistence/reservations.ts), [controlador](../src/presentation/controllers.ts) y [cliente](../frontend/src/types.ts) | Al agregar un campo al modelo, podríamos terminar enviándolo también a React sin darnos cuenta. | Elegir los campos que debe recibir la página y verificar la respuesta por HTTP. | Comparar la respuesta con `ListedReservation` en [OpenAPI](openapi.yaml), también cuando el aula ya se eliminó. |
+| DT-03 | Para probar el plazo de cancelación cambiamos una opción que comparte toda la aplicación. | [Configuración](../src/config.ts), [cancelación](../src/application/reservations.ts) y [pruebas](../tests/integration.test.ts) | Aunque al final se restaure el valor, otra prueba que corra al mismo tiempo podría leer el plazo temporal. | Pasar la hora actual y el plazo a una función que haga la comparación. | Probar justo antes del límite, en el límite y justo después, sin cambiar la configuración global. |

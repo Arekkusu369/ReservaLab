@@ -18,10 +18,12 @@ export function createApp(store?: session.Store) {
     store: store ?? MongoStore.create({ mongoUrl: config.MONGODB_URI, ttl: 8 * 3600 }),
     cookie: { httpOnly: true, sameSite: 'lax', secure: config.NODE_ENV === 'production', maxAge: 8 * 3600000 }
   }));
-  app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+  app.get(['/api/health', '/health'], (_req, res) => res.json({ status: 'ok' }));
+  app.get('/openapi.yaml', (_req, res) => {
+    res.type('application/yaml').sendFile(path.resolve('docs/openapi.yaml'));
+  });
   app.use('/api', createRouter());
   app.use('/api', (_req, _res, next) => next(new ApplicationError('notFound', 'Endpoint no encontrado')));
-  // Vite genera esta carpeta a partir del frontend escrito en TypeScript/TSX.
   app.use(express.static(path.resolve('frontend/dist')));
   app.use((_req, _res, next) => next(new ApplicationError('notFound', 'Recurso no encontrado')));
   app.use(errorHandler);

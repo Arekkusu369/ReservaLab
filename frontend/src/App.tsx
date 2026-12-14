@@ -34,7 +34,7 @@ export default function App() {
     <div className="contenedor">
       {mensaje.texto && <p role="status" className={`mensaje ${mensaje.error ? 'error' : 'exito'}`}>{mensaje.texto}</p>}
       {cargando ? <p className="caja">Comprobando sesión…</p> : !docente ?
-        <InicioSesion alEntrar={datos => { guardarDocente(datos); avisar('Bienvenido. Ya puedes consultar espacios.'); }} mostrarError={mostrarError} /> :
+        <InicioSesion alEntrar={datos => { guardarDocente(datos); avisar('Sesión iniciada.'); }} mostrarError={mostrarError} /> :
         <div className="contenido-principal">
           <Navegacion vista={vista} cambiar={valor => { guardarVista(valor); avisar(''); }} />
           <main className="caja contenido">

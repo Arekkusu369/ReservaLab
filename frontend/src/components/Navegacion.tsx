@@ -6,7 +6,7 @@ export default function Navegacion({ vista, cambiar }: Props) {
       <button className={vista === 'aulas' ? 'seleccionado' : ''} onClick={() => cambiar('aulas')} aria-current={vista === 'aulas' ? 'page' : undefined}>Aulas y laboratorios</button>
       <button className={vista === 'reservas' ? 'seleccionado' : ''} onClick={() => cambiar('reservas')} aria-current={vista === 'reservas' ? 'page' : undefined}>Mis reservas</button>
     </nav>
-    <p>Horarios de Ecuador<br />America/Guayaquil · UTC−5</p>
-    <p>Confirmación automática.<br />Sin aprobación manual.</p>
+    <p>Hora de Ecuador continental<br />Guayaquil · UTC−5</p>
+    <p>La reserva se confirma al instante.</p>
   </aside>;
 }
