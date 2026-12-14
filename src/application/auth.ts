@@ -8,7 +8,7 @@ function requireAuthorized(teacher: { role: string; authorized: boolean }) {
   if (teacher.role !== 'teacher' || !teacher.authorized)
     throw new ApplicationError('forbidden', 'Solo docentes autorizados');
 }
-/** CU-04: autentica; el controlador se ocupa exclusivamente de la sesión HTTP. */
+
 export async function authenticate(input: unknown) {
   const { email, password } = validateLogin(input);
   const teacher = await teacherRepository.byEmailWithPassword(email);
@@ -17,7 +17,8 @@ export async function authenticate(input: unknown) {
   requireAuthorized(teacher);
   return { id: String(teacher._id), name: teacher.name, email: teacher.email };
 }
-/** Se vuelve a consultar la autorización en cada solicitud protegida. */
+
+// Al docente le pueden retirar el permiso mientras tiene la sesión abierta.
 export async function currentTeacher(id?: string) {
   if (!id) throw new ApplicationError('unauthenticated', 'Inicia sesión para continuar');
   const teacher = await teacherRepository.byId(id);

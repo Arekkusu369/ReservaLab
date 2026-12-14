@@ -1,10 +1,6 @@
-# Compartir el incremento en el repositorio del equipo
+# Cómo subir los cambios de ReservaLab a GitHub
 
-Adaptación de la guía del starter del profesor. El repositorio ReservaLab ya existe; no creen otro repositorio ni inicialicen un historial independiente dentro de una copia que ya tenga `.git`.
-
-## Si trabajan desde un clon existente
-
-Revisen primero el estado y el remoto:
+El [repositorio del Grupo 5](https://github.com/Arekkusu369/ReservaLab) ya existe. Si lo clonaste antes, abre una terminal en esa carpeta y revisa en qué rama estás y qué archivos cambiaste.
 
 ```powershell
 git status
@@ -12,43 +8,50 @@ git remote -v
 git branch --show-current
 ```
 
-El remoto esperado es `https://github.com/Arekkusu369/ReservaLab.git`. Si hay cambios propios, consérvenlos y compárenlos antes de integrar este incremento. La implementación inicial partió del commit `33054b8`. Antes de cada incremento consulten el estado remoto; no fuercen un push ni reemplacen trabajo posterior a ciegas.
+La primera copia del proyecto partió del commit `33054b8`. Desde entonces puede haber cambios de otros integrantes. Revisa las diferencias antes de copiar archivos de otra versión.
 
-Si parten del ZIP, primero clonen el repositorio y después integren los archivos del ZIP comparando diferencias. El ZIP no incluye `.git`, dependencias, cachés, `.env` ni compilados:
+## Si tienes una copia sin historial de Git
+
+Clona el repositorio en otra carpeta. Desde ahí puedes crear una rama e incorporar los archivos que cambiaste. Este ejemplo usa el nombre de la entrega de la Semana 5.
 
 ```powershell
 git clone https://github.com/Arekkusu369/ReservaLab.git
-cd ReservaLab
+Set-Location ReservaLab
 git switch -c entrega/semana-5
 ```
 
-## Comprobar y guardar
+## Antes de publicar
 
-Sigan el README para `.env`, MongoDB y seed; luego:
+Sigue los pasos del [README](../README.md) para preparar el proyecto. Si cambiaste los imports, actualiza el grafo con `npm run architecture:graph`.
 
 ```powershell
-npm ci
 npm run typecheck
 npm run build
 npm run validate:api
+npm run architecture:check
 npm test
 git diff --check
 git status
+```
+
+Revisa que solo estén los archivos del proyecto. Deja fuera `.env`, contraseñas, datos reales, `node_modules/`, `.cache/` y los compilados de `dist/`.
+
+```powershell
 git add .
 git diff --cached --stat
-git commit -m "feat: simplifica ReservaLab con React y TypeScript"
+```
+
+Si la lista está bien, guarda los cambios con un mensaje que describa lo que hiciste. Por ejemplo, para el grafo de la Semana 6 podrías usar el siguiente.
+
+```powershell
+git commit -m "Genera el grafo de dependencias de ReservaLab en PNG"
 git push -u origin HEAD
 git rev-parse HEAD
 ```
 
-Revisen antes del commit que no se incluyan secretos ni datos reales. Configuren la identidad Git local si hace falta; no escriban contraseñas o tokens en las URLs. Cada integrante debe aceptar su invitación de acceso al repositorio y clonar el mismo proyecto del equipo. No hay que ejecutar nuevamente `git init` sobre un clon.
+## Qué revisar en GitHub
 
-## Revisión final en GitHub
-
-- Están `src/`, `frontend/`, `tests/`, `docs/openapi.yaml`, `docs/bitacora.md`, README y lockfile.
-- No aparecen `.env`, `node_modules/`, `.cache/` ni `dist/`.
-- El docente puede leer el repositorio o la rama de entrega.
-- La rama y SHA en Moodle coinciden con el código que se probó.
-- Los resultados de prueba del equipo se agregaron a la bitácora con la fecha real.
-
-Usen esta guía al publicar nuevos incrementos. Comprueben el resultado real del push y el SHA remoto antes de entregar una versión.
+- Que la rama incluya `src/`, `frontend/`, `tests/`, `scripts/`, `docs/`, el README, la configuración y `package-lock.json`.
+- Que el profesor pueda abrir el repositorio y que los integrantes hayan aceptado la invitación.
+- Que el último commit de la rama coincida con el que aparece en la nota para Moodle.
+- Que la [bitácora](bitacora.md) tenga la fecha y los resultados de las pruebas de esa versión.

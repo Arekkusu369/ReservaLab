@@ -28,6 +28,8 @@ export function validateAvailability(input: unknown) {
 }
 export function validateReservation(input: unknown) {
   const data = object(input);
+  if (Object.keys(data).some(key => !['room', 'date', 'slot'].includes(key)))
+    throw new ApplicationError('invalid', 'Solo se permiten los campos room, date y slot');
   return { room: validateId(data.room), date: validateDate(data.date), slot: validateHour(data.slot) };
 }
 export function validateLogin(input: unknown) {

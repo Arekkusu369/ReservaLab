@@ -3,17 +3,18 @@ info:
   title: ReservaLab API
   version: 0.3.0
   description: |
-    Monolito en capas del Grupo 5, Criterio 2 del RdA 1, Semana 5.
-    Solo docentes autorizados. Bloques completos de una hora en America/Guayaquil.
-    Las reservas válidas se confirman automáticamente, sin aprobación administrativa.
-    Las escrituras requieren Origin igual a APP_ORIGIN (Vite en desarrollo). En
-    development también se permite http://localhost:PORT para el frontend compilado.
-    Tras iniciar sesión requieren
-    cookie y X-CSRF-Token. El frontend fetch conserva ambos. No hay registro público.
-    Un anónimo puede recibir 403 por CSRF antes de la comprobación de sesión.
+    Los docentes autorizados pueden consultar aulas y laboratorios, reservar por
+    una hora y cancelar sus propias reservas. Los horarios corresponden a
+    America/Guayaquil. Cada reserva se confirma al guardarla.
+
+    Para iniciar sesión y para las demás solicitudes de escritura, Origin debe
+    coincidir con APP_ORIGIN. En desarrollo también se admite http://localhost:PORT.
+    Después del ingreso, el navegador envía la cookie de sesión y el cliente
+    añade X-CSRF-Token a las escrituras. Si falta el token, la API puede
+    responder 403 antes de comprobar la sesión.
 servers:
   - url: http://localhost:3000
-    description: API Express; Vite en localhost:5173 usa proxy /api hacia este servidor
+    description: En desarrollo, Vite reenvía las solicitudes de /api a Express.
 tags:
   - name: Autenticación
     description: CU-04
@@ -25,24 +26,35 @@ tags:
 security:
   - cookieAuth: []
 paths:
+  /openapi.yaml:
+    get:
+      operationId: openApiDocument
+      tags: [Sistema]
+      summary: Descargar este contrato en YAML
+      security: []
+      responses:
+        '200':
+          description: Contrato OpenAPI de ReservaLab
+          content:
+            application/yaml:
+              schema: {type: string}
+  /health:
+    get:
+      operationId: healthCheck
+      tags: [Sistema]
+      summary: Comprobar el proceso HTTP con la ruta de la plantilla
+      security: []
+      responses:
+        '200': {$ref: '#/components/responses/Healthy'}
   /api/health:
     get:
       operationId: health
       tags: [Sistema]
       summary: Comprobar que el proceso HTTP responde
-      description: No comprueba disponibilidad mensual ni conectividad actual de MongoDB.
+      description: Indica si el servidor HTTP responde. La consulta no verifica la conexión con MongoDB.
       security: []
       responses:
-        '200':
-          description: Proceso atendiendo solicitudes
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [status]
-                properties:
-                  status: {type: string, enum: [ok]}
-              example: {status: ok}
+        '200': {$ref: '#/components/responses/Healthy'}
   /api/auth/login:
     post:
       operationId: login
@@ -63,10 +75,10 @@ paths:
             example: {email: ana@reservalab.test, password: CONTRASENA_FICTICIA_DEL_SEED}
       responses:
         '200':
-          description: Sesión iniciada; conservar cookie y token CSRF
+          description: Sesión iniciada. Guarda la cookie y el token CSRF para las próximas solicitudes.
           headers:
             Set-Cookie:
-              description: reservalab.sid, HttpOnly, SameSite=Lax, 8 horas; Secure en producción HTTPS
+              description: reservalab.sid, HttpOnly, SameSite=Lax, 8 horas. En producción usa Secure con HTTPS.
               schema: {type: string}
           content:
             application/json:
@@ -79,7 +91,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '413': {$ref: '#/components/responses/TooLarge'}
         '429':
-          description: Demasiados intentos; esperar la ventana de 15 minutos
+          description: Se alcanzó el límite de 20 intentos en 15 minutos.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
@@ -108,7 +120,7 @@ paths:
         - $ref: '#/components/parameters/Origin'
         - $ref: '#/components/parameters/Csrf'
       responses:
-        '204': {description: Sesión cerrada; sin cuerpo de respuesta}
+        '204': {description: Sesión cerrada. La respuesta no lleva contenido.}
         '400': {$ref: '#/components/responses/Invalid'}
         '401': {$ref: '#/components/responses/Unauthenticated'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -133,12 +145,12 @@ paths:
         - name: slot
           in: query
           required: true
-          description: Hora inicial local; 8 representa 08:00-09:00
+          description: Hora local de inicio. El valor 8 corresponde al bloque de 08:00 a 09:00.
           schema: {type: integer, minimum: 0, maximum: 23}
           example: 8
       responses:
         '200':
-          description: Disponibilidad; lista vacía si no se ejecutó seed
+          description: Disponibilidad por espacio. Si todavía no hay espacios registrados, la lista está vacía.
           content:
             application/json:
               schema:
@@ -202,7 +214,7 @@ paths:
             example: {room: 507f1f77bcf86cd799439011, date: '2027-01-10', slot: 8}
       responses:
         '201':
-          description: Reserva persistida y confirmada; status=active
+          description: Reserva confirmada y guardada con status=active.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ReservationResponse'}
@@ -232,8 +244,9 @@ paths:
       summary: CU-03 - Cancelar una reserva propia
       description: |
         Conserva el historial con status=cancelled y libera el bloque.
-        CANCELLATION_NOTICE_HOURS determina la anticipación mínima; por defecto 0,
-        siempre antes del inicio. Cancelar una reserva ya cancelada produce 409.
+        CANCELLATION_NOTICE_HOURS indica con cuántas horas de anticipación se debe cancelar.
+        Con el valor inicial de 0 se puede cancelar hasta justo antes del inicio.
+        Si la reserva ya estaba cancelada, la API responde 409.
       parameters:
         - name: id
           in: path
@@ -244,7 +257,7 @@ paths:
         - $ref: '#/components/parameters/Csrf'
       responses:
         '200':
-          description: Reserva cancelada; incluye cancelledAt y status=cancelled
+          description: La reserva incluye cancelledAt y queda con status=cancelled.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ReservationResponse'}
@@ -261,13 +274,13 @@ components:
       type: apiKey
       in: cookie
       name: reservalab.sid
-      description: Cookie firmada obtenida en POST /api/auth/login; no se pega una contraseña aquí.
+      description: Cookie de sesión firmada que devuelve POST /api/auth/login.
   parameters:
     Origin:
       name: Origin
       in: header
       required: true
-      description: APP_ORIGIN; en development también localhost:PORT. Lo envía el navegador.
+      description: Origen que envía el navegador. En desarrollo se admite APP_ORIGIN y también http://localhost:PORT.
       schema: {type: string, example: 'http://localhost:5173'}
     Csrf:
       name: X-CSRF-Token
@@ -324,6 +337,7 @@ components:
             available: {type: boolean}
     ReservationInput:
       type: object
+      additionalProperties: false
       required: [room, date, slot]
       properties:
         room: {$ref: '#/components/schemas/Id'}
@@ -359,7 +373,7 @@ components:
             room:
               type: object
               nullable: true
-              description: Espacio resumido; null si fue eliminado de la base externamente
+              description: Datos del espacio. Si se eliminó de la base, el valor es null.
               required: [_id, name, kind]
               properties:
                 _id: {$ref: '#/components/schemas/Id'}
@@ -380,8 +394,18 @@ components:
           description: Mensajes de validación cuando corresponda
           items: {type: string}
   responses:
+    Healthy:
+      description: Proceso atendiendo solicitudes
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: {type: string, enum: [ok]}
+          example: {status: ok}
     Invalid:
-      description: Parámetros, JSON, identificadores, fecha o bloque inválidos; incluye reservas pasadas
+      description: Datos o JSON inválidos. También se rechazan las reservas para horarios que ya pasaron.
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}
@@ -421,7 +445,7 @@ components:
           schema: {$ref: '#/components/schemas/Error'}
           example: {error: El cuerpo de la solicitud supera 10 KB}
     Internal:
-      description: Error interno o fallo de persistencia; no expone detalles de infraestructura
+      description: Error del servidor al procesar la solicitud o acceder a la base de datos.
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}

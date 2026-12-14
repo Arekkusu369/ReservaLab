@@ -1,5 +1,4 @@
 import mongoose, { Schema } from 'mongoose';
-// Definiciones de almacenamiento e índices; no contienen reglas de casos de uso.
 
 const teacherSchema = new Schema({
   name: { type: String, required: true }, email: { type: String, required: true, unique: true },
@@ -20,7 +19,7 @@ const reservationSchema = new Schema({
   status: { type: String, enum: ['active', 'cancelled'], default: 'active', required: true },
   cancelledAt: Date
 }, { timestamps: true });
-// Garantía atómica: las canceladas no ocupan el bloque.
+// Una reserva cancelada queda en el historial y deja libre el horario.
 reservationSchema.index({ room: 1, date: 1, slot: 1 }, {
   unique: true, partialFilterExpression: { status: 'active' }, name: 'one_active_reservation_per_slot'
 });

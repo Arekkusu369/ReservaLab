@@ -155,6 +155,15 @@ describe('Semana 5: éxito y errores de cada flujo principal', () => {
       const response = await agent.post('/api/reservations').set('Origin', origin).set('X-CSRF-Token', token).send(body).expect(status);
     }
   });
+  it('CU-02 rechaza campos ajenos al contrato sin guardar reservas', async () => {
+    const { agent, token } = await login();
+    const room = String((await Room.findOne())!._id);
+    for (const extra of [{ teacher: room }, { status: 'cancelled' }, { customerName: 'Ana' }, { '': null }]) {
+      await agent.post('/api/reservations').set('Origin', origin).set('X-CSRF-Token', token)
+        .send({ room, date, slot: 8, ...extra }).expect(400);
+    }
+    expect(await Reservation.countDocuments()).toBe(0);
+  });
   it('CU-03 no lista reservas ajenas y responde 400, 404 y 409 al cancelar', async () => {
     const first = await login(), second = await login('luis@reservalab.test');
     const room = String((await Room.findOne())!._id);

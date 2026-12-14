@@ -1,6 +1,5 @@
 import 'dotenv/config';
 
-// Validación sencilla de la configuración, sin una biblioteca adicional.
 export const config = {
   PORT: Number(process.env.PORT ?? 3000),
   MONGODB_URI: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/reservalab',

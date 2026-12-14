@@ -25,15 +25,15 @@ export default function MisReservas({ avisar, mostrarError }: Props) {
     guardarOcupado(true);
     try {
       await cancelarReserva(reserva._id);
-      avisar('Reserva cancelada. El horario vuelve a estar disponible.');
+      avisar('Cancelaste la reserva. El horario quedó libre.');
       guardarReservas((await consultarReservas()).reservations);
     } catch (error) { mostrarError(error); }
     finally { guardarOcupado(false); }
   }
   return <>
     <div className="titulo-seccion"><h2>Mis reservas</h2><button className="btn btn-borde" onClick={actualizar} disabled={ocupado}>Actualizar</button></div>
-    <p>Solo aparecen tus reservas. Las canceladas se conservan como historial.</p>
-    <p className="ayuda">La cancelación se permite antes del inicio y está sujeta al plazo configurado.</p>
+    <p>Aquí también puedes ver las reservas que cancelaste.</p>
+    <p className="ayuda">Puedes cancelar antes de que empiece la reserva, siempre que sigas dentro del plazo.</p>
     {ocupado && <p role="status">Procesando…</p>}
     {!ocupado && !reservas.length && <p className="vacio">Todavía no tienes reservas. Puedes hacer una desde Aulas y laboratorios.</p>}
     <ul className="listado">{reservas.map(reserva => <li className="registro" key={reserva._id}>

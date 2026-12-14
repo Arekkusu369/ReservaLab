@@ -1,0 +1,55 @@
+strict digraph "dependency-cruiser output"{
+    rankdir="LR" splines="true" overlap="false" nodesep="0.16" ranksep="0.18" fontname="Helvetica-bold" fontsize="9" style="rounded,bold,filled" fillcolor="#ffffff" compound="true"
+    node [shape="box" style="rounded, filled" height="0.2" color="black" fillcolor="#ffffcc" fontcolor="black" fontname="Helvetica" fontsize="9"]
+    edge [arrowhead="normal" arrowsize="0.6" penwidth="2.0" color="#00000033" fontname="Helvetica" fontsize="9"]
+
+    subgraph "cluster_src" {label="src" "src/app.ts" [label=<app.ts> tooltip="app.ts" URL="../src/app.ts" fillcolor="#ddfeff"] }
+    "src/app.ts" -> "src/config.ts"
+    "src/app.ts" -> "src/domain/errors.ts"
+    "src/app.ts" -> "src/presentation/errors.ts"
+    "src/app.ts" -> "src/presentation/routes.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/application" {label="application" "src/application/auth.ts" [label=<auth.ts> tooltip="auth.ts" URL="../src/application/auth.ts" fillcolor="#ddfeff"] } }
+    "src/application/auth.ts" -> "src/domain/errors.ts"
+    "src/application/auth.ts" -> "src/domain/validation.ts"
+    "src/application/auth.ts" -> "src/persistence/teachers.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/application" {label="application" "src/application/reservations.ts" [label=<reservations.ts> tooltip="reservations.ts" URL="../src/application/reservations.ts" fillcolor="#ddfeff"] } }
+    "src/application/reservations.ts" -> "src/config.ts"
+    "src/application/reservations.ts" -> "src/domain/errors.ts"
+    "src/application/reservations.ts" -> "src/domain/time.ts"
+    "src/application/reservations.ts" -> "src/domain/validation.ts"
+    "src/application/reservations.ts" -> "src/persistence/reservations.ts"
+    "src/application/reservations.ts" -> "src/persistence/rooms.ts"
+    subgraph "cluster_src" {label="src" "src/config.ts" [label=<config.ts> tooltip="config.ts" URL="../src/config.ts" fillcolor="#ddfeff"] }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/domain" {label="domain" "src/domain/errors.ts" [label=<errors.ts> tooltip="errors.ts" URL="../src/domain/errors.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/domain" {label="domain" "src/domain/time.ts" [label=<time.ts> tooltip="time.ts" URL="../src/domain/time.ts" fillcolor="#ddfeff"] } }
+    "src/domain/time.ts" -> "src/domain/errors.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/domain" {label="domain" "src/domain/validation.ts" [label=<validation.ts> tooltip="validation.ts" URL="../src/domain/validation.ts" fillcolor="#ddfeff"] } }
+    "src/domain/validation.ts" -> "src/domain/errors.ts"
+    subgraph "cluster_src" {label="src" "src/index.ts" [label=<index.ts> tooltip="index.ts" URL="../src/index.ts" fillcolor="#ddfeff"] }
+    "src/index.ts" -> "src/app.ts"
+    "src/index.ts" -> "src/config.ts"
+    "src/index.ts" -> "src/persistence/models.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/persistence" {label="persistence" "src/persistence/models.ts" [label=<models.ts> tooltip="models.ts" URL="../src/persistence/models.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/persistence" {label="persistence" "src/persistence/reservations.ts" [label=<reservations.ts> tooltip="reservations.ts" URL="../src/persistence/reservations.ts" fillcolor="#ddfeff"] } }
+    "src/persistence/reservations.ts" -> "src/domain/errors.ts"
+    "src/persistence/reservations.ts" -> "src/persistence/models.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/persistence" {label="persistence" "src/persistence/rooms.ts" [label=<rooms.ts> tooltip="rooms.ts" URL="../src/persistence/rooms.ts" fillcolor="#ddfeff"] } }
+    "src/persistence/rooms.ts" -> "src/persistence/models.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/persistence" {label="persistence" "src/persistence/teachers.ts" [label=<teachers.ts> tooltip="teachers.ts" URL="../src/persistence/teachers.ts" fillcolor="#ddfeff"] } }
+    "src/persistence/teachers.ts" -> "src/persistence/models.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/controllers.ts" [label=<controllers.ts> tooltip="controllers.ts" URL="../src/presentation/controllers.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/controllers.ts" -> "src/application/auth.ts"
+    "src/presentation/controllers.ts" -> "src/application/reservations.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/errors.ts" [label=<errors.ts> tooltip="errors.ts" URL="../src/presentation/errors.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/errors.ts" -> "src/domain/errors.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/middleware.ts" [label=<middleware.ts> tooltip="middleware.ts" URL="../src/presentation/middleware.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/middleware.ts" -> "src/application/auth.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/routes.ts" [label=<routes.ts> tooltip="routes.ts" URL="../src/presentation/routes.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/routes.ts" -> "src/config.ts"
+    "src/presentation/routes.ts" -> "src/domain/errors.ts"
+    "src/presentation/routes.ts" -> "src/presentation/controllers.ts"
+    "src/presentation/routes.ts" -> "src/presentation/middleware.ts"
+    subgraph "cluster_src" {label="src" "src/seed.ts" [label=<seed.ts> tooltip="seed.ts" URL="../src/seed.ts" fillcolor="#ddfeff"] }
+    "src/seed.ts" -> "src/config.ts"
+    "src/seed.ts" -> "src/persistence/models.ts"
+}
