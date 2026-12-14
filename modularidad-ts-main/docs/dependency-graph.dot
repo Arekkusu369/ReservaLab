@@ -1,0 +1,44 @@
+strict digraph "dependency-cruiser output"{
+    rankdir="LR" splines="true" overlap="false" nodesep="0.16" ranksep="0.18" fontname="Helvetica-bold" fontsize="9" style="rounded,bold,filled" fillcolor="#ffffff" compound="true"
+    node [shape="box" style="rounded, filled" height="0.2" color="black" fillcolor="#ffffcc" fontcolor="black" fontname="Helvetica" fontsize="9"]
+    edge [arrowhead="normal" arrowsize="0.6" penwidth="2.0" color="#00000033" fontname="Helvetica" fontsize="9"]
+
+    "crypto" [label=<crypto> tooltip="crypto" URL="https://nodejs.org/api/crypto.html" color="grey" fontcolor="grey"]
+    "fs" [label=<fs> tooltip="fs" URL="https://nodejs.org/api/fs.html" color="grey" fontcolor="grey"]
+    subgraph "cluster_node_modules" {label="node_modules" subgraph "cluster_node_modules/dotenv" {label="dotenv" "node_modules/dotenv/config.js" [label=<config.js> tooltip="config.js" URL="https://www.npmjs.com/package/dotenv" shape="folder" fillcolor="#c40b0a1a" fontcolor="#c40b0a"] } }
+    subgraph "cluster_node_modules" {label="node_modules" subgraph "cluster_node_modules/express" {label="express" "node_modules/express/index.js" [label=<index.js> tooltip="index.js" URL="https://www.npmjs.com/package/express" shape="folder" fillcolor="#c40b0a1a" fontcolor="#c40b0a"] } }
+    subgraph "cluster_node_modules" {label="node_modules" subgraph "cluster_node_modules/pg" {label="pg" subgraph "cluster_node_modules/pg/lib" {label="lib" "node_modules/pg/lib/index.js" [label=<index.js> tooltip="index.js" URL="https://www.npmjs.com/package/pg" shape="folder" fillcolor="#c40b0a1a" fontcolor="#c40b0a"] } } }
+    "path" [label=<path> tooltip="path" URL="https://nodejs.org/api/path.html" color="grey" fontcolor="grey"]
+    subgraph "cluster_src" {label="src" "src/app.ts" [label=<app.ts> tooltip="app.ts" URL="src/app.ts" fillcolor="#ddfeff"] }
+    "src/app.ts" -> "src/application/CreateReservationService.ts"
+    "src/app.ts" -> "src/application/ListReservationsService.ts"
+    "src/app.ts" -> "src/persistence/PostgresReservationRepository.ts"
+    "src/app.ts" -> "src/presentation/ReservationController.ts"
+    "src/app.ts" -> "src/presentation/reservationRoutes.ts"
+    "src/app.ts" -> "node_modules/express/index.js" [penwidth="1.0"]
+    "src/app.ts" -> "fs" [style="dashed" penwidth="1.0"]
+    "src/app.ts" -> "path" [style="dashed" penwidth="1.0"]
+    "src/app.ts" -> "node_modules/pg/lib/index.js" [penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/application" {label="application" "src/application/CreateReservationService.ts" [label=<CreateReservationService.ts> tooltip="CreateReservationService.ts" URL="src/application/CreateReservationService.ts" fillcolor="#ddfeff"] } }
+    "src/application/CreateReservationService.ts" -> "src/domain/reservation.ts"
+    "src/application/CreateReservationService.ts" -> "src/persistence/PostgresReservationRepository.ts"
+    "src/application/CreateReservationService.ts" -> "crypto" [style="dashed" penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/application" {label="application" "src/application/ListReservationsService.ts" [label=<ListReservationsService.ts> tooltip="ListReservationsService.ts" URL="src/application/ListReservationsService.ts" fillcolor="#ddfeff"] } }
+    "src/application/ListReservationsService.ts" -> "src/domain/reservation.ts"
+    "src/application/ListReservationsService.ts" -> "src/persistence/PostgresReservationRepository.ts"
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/domain" {label="domain" "src/domain/reservation.ts" [label=<reservation.ts> tooltip="reservation.ts" URL="src/domain/reservation.ts" fillcolor="#ddfeff"] } }
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/persistence" {label="persistence" "src/persistence/PostgresReservationRepository.ts" [label=<PostgresReservationRepository.ts> tooltip="PostgresReservationRepository.ts" URL="src/persistence/PostgresReservationRepository.ts" fillcolor="#ddfeff"] } }
+    "src/persistence/PostgresReservationRepository.ts" -> "src/domain/reservation.ts"
+    "src/persistence/PostgresReservationRepository.ts" -> "node_modules/pg/lib/index.js" [penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/ReservationController.ts" [label=<ReservationController.ts> tooltip="ReservationController.ts" URL="src/presentation/ReservationController.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/ReservationController.ts" -> "src/application/CreateReservationService.ts"
+    "src/presentation/ReservationController.ts" -> "src/application/ListReservationsService.ts"
+    "src/presentation/ReservationController.ts" -> "node_modules/express/index.js" [penwidth="1.0"]
+    subgraph "cluster_src" {label="src" subgraph "cluster_src/presentation" {label="presentation" "src/presentation/reservationRoutes.ts" [label=<reservationRoutes.ts> tooltip="reservationRoutes.ts" URL="src/presentation/reservationRoutes.ts" fillcolor="#ddfeff"] } }
+    "src/presentation/reservationRoutes.ts" -> "src/presentation/ReservationController.ts"
+    "src/presentation/reservationRoutes.ts" -> "node_modules/express/index.js" [penwidth="1.0"]
+    subgraph "cluster_src" {label="src" "src/server.ts" [label=<server.ts> tooltip="server.ts" URL="src/server.ts" fillcolor="#ddfeff"] }
+    "src/server.ts" -> "src/app.ts"
+    "src/server.ts" -> "node_modules/dotenv/config.js" [penwidth="1.0"]
+    "src/server.ts" -> "node_modules/pg/lib/index.js" [penwidth="1.0"]
+}
